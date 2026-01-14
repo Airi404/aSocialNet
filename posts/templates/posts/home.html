@@ -1,0 +1,212 @@
+{% extends 'posts/base.html' %}
+
+{% block content %}
+<style>
+    .hover-scale { transition: transform 0.2s ease; }
+    .hover-scale:hover { transform: scale(1.02); }
+    .btn-publish { background: linear-gradient(45deg, #0d6efd, #0099ff); border: none; }
+    .btn-publish:hover { opacity: 0.9; transform: translateY(-1px); }
+    .glass-input { border: 1px solid rgba(0,0,0,0.05) !important; transition: all 0.3s ease; }
+    .glass-input:focus { background: #fff !important; box-shadow: 0 8px 20px rgba(0,0,0,0.05) !important; }
+    .avatar-ring { border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+</style>
+
+<div class="container py-4">
+    
+    {% if modo == 'busqueda' %}
+        <div class="mb-5 animate-fade-in">
+            <h5 class="fw-bold mb-4 d-flex align-items-center">
+                <i class="bi bi-search me-2 text-primary"></i> 
+                Resultados para <span class="text-primary ms-2">"{{ query }}"</span>
+            </h5>
+            <div class="row g-3">
+                {% for u in users_found %}
+                <div class="col-md-6">
+                    <div class="card p-3 border-0 shadow-sm d-flex flex-row justify-content-between align-items-center rounded-4 hover-scale">
+                        <div class="d-flex align-items-center">
+                            <a href="{% url 'perfil_publico' u.username %}">
+                                <img src="https://ui-avatars.com/api/?name={{ u.username }}&background=random&bold=true" class="rounded-circle me-3 avatar-ring" width="48">
+                            </a>
+                            <div>
+                                <a href="{% url 'perfil_publico' u.username %}" class="text-dark fw-bold text-decoration-none d-block">@{{ u.username }}</a>
+                                <small class="text-muted">Usuario de aSocialNet</small>
+                            </div>
+                        </div>
+                        <form action="{% url 'follow_user' u.username %}" method="POST">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-bold">Seguir</button>
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-5">
+                    <i class="bi bi-emoji-frown display-1 text-muted"></i>
+                    <p class="text-muted mt-3">No encontramos a nadie con ese nombre.</p>
+                    <a href="{% url 'home' %}" class="btn btn-light rounded-pill px-4">Volver al inicio</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if modo == 'amigos' %}
+    <div class="card border-0 shadow-lg rounded-4 mb-5 overflow-hidden">
+        <div class="card-body p-4">
+            <div class="d-flex align-items-center mb-3">
+                <img src="https://ui-avatars.com/api/?name={{ user.username }}&background=0d6efd&color=fff" class="rounded-circle me-2" width="32">
+                <span class="fw-bold text-secondary">¿Qué hay de nuevo, @{{ user.username }}?</span>
+            </div>
+            <form method="POST" enctype="multipart/form-data" action="{% url 'home' %}">
+                {% csrf_token %}
+                <textarea name="content" class="form-control glass-input bg-light rounded-4 mb-3 p-3" rows="3" placeholder="Comparte algo asombroso..." required></textarea>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="upload-options">
+                        <label class="btn btn-light rounded-pill px-3 border-0 hover-scale" title="Añadir foto">
+                            <i class="bi bi-image-fill text-success me-1"></i> <span class="small fw-bold">Foto</span>
+                            <input type="file" name="image" hidden onchange="this.parentElement.classList.add('btn-success', 'text-white')">
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-publish rounded-pill px-5 fw-bold shadow">Publicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="posts-container mx-auto" style="max-width: 650px;">
+        {% for post in posts %}
+        <div class="card border-0 shadow-sm mb-4 rounded-4 overflow-hidden animate-fade-in hover-scale-subtle">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center">
+                        <a href="{% url 'perfil_publico' post.user.username %}" class="position-relative">
+                            <img src="https://ui-avatars.com/api/?name={{ post.user.username }}&background=random" width="45" height="45" class="rounded-circle me-3 avatar-ring">
+                        </a>
+                        <div>
+                            <a href="{% url 'perfil_publico' post.user.username %}" class="text-decoration-none text-dark">
+                                <h6 class="mb-0 fw-bold">@{{ post.user.username }}</h6>
+                            </a>
+                            <small class="text-muted d-flex align-items-center">
+                                <i class="bi bi-clock me-1"></i> {{ post.created_at|timesince }}
+                            </small>
+                        </div>
+                    </div>
+                    <div class="dropdown">
+                        <button class="btn btn-light btn-sm rounded-circle" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
+                    </div>
+                </div>
+
+                <p class="fs-5 text-dark mb-3 px-1">{{ post.content }}</p>
+                
+                {% if post.image %}
+                <div class="position-relative mb-3">
+                    <img src="{{ post.image.url }}" class="img-fluid rounded-4 w-100 shadow-sm" style="max-height: 500px; object-fit: cover;" alt="Post image">
+                </div>
+                {% endif %}
+                
+                <div class="d-flex align-items-center pt-3 border-top">
+                    <button class="btn btn-light btn-sm rounded-pill px-3 fw-bold me-2 border-0 btn-like-ajax transition-all" data-post-id="{{ post.id }}">
+                        <i class="bi {% if user in post.likes.all %}bi-heart-fill text-danger{% else %}bi-heart{% endif %} me-1"></i>
+                        <span class="like-count">{{ post.total_likes }}</span>
+                    </button>
+                    
+                    <button class="btn btn-light btn-sm rounded-pill px-3 fw-bold text-muted border-0" type="button" data-bs-toggle="collapse" data-bs-target="#coms-{{ post.id }}">
+                        <i class="bi bi-chat-right-text me-1 text-primary"></i> 
+                        <span class="comment-count-{{ post.id }}">{{ post.comments.count }}</span>
+                    </button>
+                </div>
+
+                <div class="collapse mt-3" id="coms-{{ post.id }}">
+                    <div class="bg-light rounded-4 p-3">
+                        <form class="d-flex gap-2 mb-3 form-comentario-ajax" data-post-id="{{ post.id }}">
+                            <input type="text" class="form-control border-0 rounded-pill px-3 shadow-none bg-white" placeholder="Escribe un comentario..." id="comment-input-{{ post.id }}" required>
+                            <button type="submit" class="btn btn-primary btn-sm rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 35px; height: 35px;">
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </form>
+                        
+                        <div id="comment-list-{{ post.id }}" class="comment-scroll" style="max-height: 300px; overflow-y: auto;">
+                            {% for c in post.comments.all %}
+                                <div class="d-flex mb-2 align-items-start animate-fade-in">
+                                    <div class="bg-white p-2 px-3 rounded-4 shadow-sm small w-100">
+                                        <div class="d-flex justify-content-between">
+                                            <a href="{% url 'perfil_publico' c.user.username %}" class="text-decoration-none text-primary fw-bold">@{{ c.user.username }}</a>
+                                        </div>
+                                        <span class="text-dark">{{ c.content }}</span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const base_url = "/daw2/icastejon/aSocialNet";
+
+    document.querySelectorAll('.btn-like-ajax').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const postId = this.dataset.postId;
+            this.style.transform = "scale(1.2)";
+            setTimeout(() => this.style.transform = "scale(1)", 200);
+            
+            fetch(`${base_url}/like/${postId}/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                this.querySelector('.like-count').innerText = data.total_likes;
+                const icon = this.querySelector('i');
+                if (data.liked) {
+                    icon.classList.replace('bi-heart', 'bi-heart-fill');
+                    icon.classList.add('text-danger');
+                } else {
+                    icon.classList.replace('bi-heart-fill', 'bi-heart');
+                    icon.classList.remove('text-danger');
+                }
+            });
+        });
+    });
+
+    document.querySelectorAll('.form-comentario-ajax').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const postId = this.dataset.postId;
+            const input = document.getElementById(`comment-input-${postId}`);
+            
+            fetch(`${base_url}/comment/${postId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: `content=${encodeURIComponent(input.value)}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.user) {
+                    const list = document.getElementById(`comment-list-${postId}`);
+                    const newComment = `
+                        <div class="d-flex mb-2 align-items-start animate-fade-in" style="animation: slideIn 0.3s ease-out;">
+                            <div class="bg-white p-2 px-3 rounded-4 shadow-sm small w-100">
+                                <span class="text-primary fw-bold">@${data.user}</span> 
+                                <span class="text-dark">${data.content}</span>
+                            </div>
+                        </div>`;
+                    list.insertAdjacentHTML('afterbegin', newComment);
+                    input.value = '';
+                    const countSpan = document.querySelector(`.comment-count-${postId}`);
+                    if(countSpan) { countSpan.innerText = data.count; }
+                }
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

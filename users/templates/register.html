@@ -1,0 +1,121 @@
+{% extends 'posts/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center animate-fade-in" style="min-height: 75vh;">
+    <div class="col-md-8 col-lg-7">
+        <div class="card border-0 shadow-lg rounded-4 p-2">
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-5">
+                    <div class="bg-primary bg-gradient d-inline-block p-3 rounded-circle shadow-sm mb-3">
+                        <i class="bi bi-person-plus-fill text-white fs-2"></i>
+                    </div>
+                    <h2 class="fw-bold text-dark">Únete a ASocialNet</h2>
+                    <p class="text-muted small">Crea tu cuenta en segundos y empieza a conectar</p>
+                </div>
+
+                <form method="POST" class="register-form">
+                    {% csrf_token %}
+                    
+                    <div class="django-form-wrapper">
+                        {% for field in form %}
+                            <div class="mb-4">
+                                <label class="form-label fw-600 small ms-2">{{ field.label }}</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-0 rounded-start-pill px-3 text-muted">
+                                        {% if 'user' in field.name %}
+                                            <i class="bi bi-person"></i>
+                                        {% elif 'email' in field.name %}
+                                            <i class="bi bi-envelope"></i>
+                                        {% else %}
+                                            <i class="bi bi-key"></i>
+                                        {% endif %}
+                                    </span>
+                                    {{ field }}
+                                </div>
+                                {% if field.errors %}
+                                    <div class="text-danger small ms-2 mt-1">
+                                        {{ field.errors|striptags }}
+                                    </div>
+                                {% endif %}
+                                {% if field.help_text %}
+                                    <div class="text-muted ms-2 mt-1" style="font-size: 0.7rem;">
+                                        {{ field.help_text|striptags }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-bold shadow-sm py-3 transition-all">
+                            <i class="bi bi-check-circle-fill me-2"></i>Crear mi cuenta
+                        </button>
+                    </div>
+                </form>
+
+                <div class="text-center mt-5">
+                    <p class="text-muted small mb-0">¿Ya eres parte de la comunidad? 
+                        <a href="{% url 'login' %}" class="text-primary fw-bold text-decoration-none ms-1">Inicia sesión aquí</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <a href="{% url 'home' %}" class="text-muted small text-decoration-none">
+                <i class="bi bi-arrow-left me-1"></i>Volver al inicio
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .fw-600 { font-weight: 600; }
+    
+    /* Estilizamos los inputs generados por {{ form }} */
+    .django-form-wrapper input {
+        display: block;
+        width: 100%;
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        font-weight: 500;
+        color: #1a1f36;
+        background-color: #f8f9fa;
+        background-clip: padding-box;
+        border: 0px; /* Quitamos bordes para que use el input-group */
+        border-radius: 0 50rem 50rem 0 !important; /* Redondeado solo derecha */
+        transition: all 0.2s ease-in-out;
+    }
+
+    .django-form-wrapper input:focus {
+        outline: 0;
+        background-color: #fff;
+        box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.1);
+    }
+
+    .input-group-text {
+        border-right: none !important;
+    }
+
+    .btn-primary {
+        background: var(--primary-gradient);
+        border: none;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(13, 110, 253, 0.3) !important;
+    }
+
+    .transition-all {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Limpieza de las listas de errores por defecto de Django */
+    ul.errorlist {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+</style>
+{% endblock %}

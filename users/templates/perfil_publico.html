@@ -1,0 +1,155 @@
+{% extends 'posts/base.html' %}
+
+{% block content %}
+<div class="card mb-4 border-0 shadow-lg animate-fade-in" style="border-radius: 25px; overflow: hidden;">
+    <div style="height: 180px; background: var(--primary-gradient); opacity: 0.9; position: relative;">
+        <div class="position-absolute w-100 h-100" style="background: url('https://www.transparenttextures.com/patterns/cubes.png'); opacity: 0.2;"></div>
+    </div>
+    
+    <div class="card-body position-relative pt-0 px-4 pb-4">
+        <div class="d-flex flex-column flex-md-row align-items-center align-items-md-end mb-3" style="margin-top: -60px;">
+            <div class="position-relative">
+                <img src="https://ui-avatars.com/api/?name={{ persona.username }}&background=0D6EFD&color=fff&size=128" 
+                     width="120" height="120" 
+                     class="rounded-circle border border-4 border-white shadow-lg bg-white mb-2 mb-md-0 me-md-4">
+            </div>
+            
+            <div class="flex-grow-1 text-center text-md-start mb-3 mb-md-0">
+                <h2 class="fw-bold mb-1 text-dark">@{{ persona.username }}</h2>
+                <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-3">
+                    <div class="stat-pill px-3 py-1 rounded-pill bg-light shadow-sm" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#followersModal">
+                        <span class="fw-bold text-primary">{{ persona.profile.followers.count }}</span>
+                        <small class="text-muted ms-1">Seguidores</small>
+                    </div>
+                    {% if persona.profile.location %}
+                        <div class="px-3 py-1 rounded-pill bg-light shadow-sm">
+                            <small class="text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ persona.profile.location }}</small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="ms-md-auto">
+                {% if user.is_authenticated and user != persona %}
+                    <form action="{% url 'seguir_usuario' persona.username %}" method="POST">
+                        {% csrf_token %}
+                        {% if esta_siguiendo %}
+                            <button type="submit" class="btn btn-outline-secondary rounded-pill fw-bold px-4 shadow-sm btn-action transition-all">
+                                <i class="bi bi-person-check-fill me-2"></i>Siguiendo
+                            </button>
+                        {% else %}
+                            <button type="submit" class="btn btn-primary rounded-pill fw-bold px-4 shadow-sm btn-action transition-all">
+                                <i class="bi bi-person-plus-fill me-2"></i>Seguir
+                            </button>
+                        {% endif %}
+                    </form>
+                {% elif user == persona %}
+                    <a href="{% url 'miperfil' %}" class="btn btn-soft-primary rounded-pill fw-bold px-4 shadow-sm transition-all">
+                        <i class="bi bi-pencil-square me-2"></i>Editar Perfil
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="mt-4 p-3 rounded-4 bg-light border-start border-4 border-primary">
+            <h6 class="text-uppercase fw-bold text-muted small mb-2">Biografía</h6>
+            {% if persona.profile.bio %}
+                <p class="text-dark mb-0 fs-6">{{ persona.profile.bio }}</p>
+            {% else %}
+                <p class="text-muted mb-0 small"><i>Este usuario prefiere mantener el misterio... No hay biografía.</i></p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="d-flex align-items-center mb-4 mt-5">
+    <div class="bg-primary rounded-3 p-2 me-3 shadow-sm">
+        <i class="bi bi-grid-3x3-gap-fill text-white fs-5"></i>
+    </div>
+    <h4 class="fw-bold mb-0">Publicaciones <span class="badge bg-light text-primary rounded-pill ms-2 shadow-sm border">{{ sus_posts.count }}</span></h4>
+</div>
+
+<div id="posts-container" class="row">
+    {% for post in sus_posts %}
+    <div class="col-12 mb-4 animate-fade-in">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden shadow-hover transition-all">
+            <div class="card-body p-4">
+                <p class="fs-5 text-dark mb-3">{{ post.content }}</p>
+                
+                {% if post.image %}
+                    <div class="rounded-4 overflow-hidden mb-3 border">
+                        <img src="{{ post.image.url }}" class="img-fluid w-100 shadow-sm" style="object-fit: cover; max-height: 450px;">
+                    </div>
+                {% endif %}
+                
+                <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-soft-danger rounded-pill btn-sm px-3 fw-bold border-0">
+                            <i class="bi bi-heart-fill me-1"></i> {{ post.total_likes }}
+                        </button>
+                        <button class="btn btn-soft-primary rounded-pill btn-sm px-3 fw-bold border-0">
+                            <i class="bi bi-chat-fill me-1"></i> {{ post.comments.count }}
+                        </button>
+                    </div>
+                    <small class="text-muted"><i class="bi bi-clock me-1"></i>{{ post.created_at|timesince }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="text-center py-5 bg-white rounded-4 shadow-sm border border-dashed">
+            <div class="bg-light d-inline-block p-4 rounded-circle mb-3">
+                <i class="bi bi-chat-dots fs-1 text-muted"></i>
+            </div>
+            <h5 class="fw-bold text-dark">Aún no hay nada por aquí</h5>
+            <p class="text-muted">{{ persona.username }} no ha compartido ninguna publicación todavía.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="modal fade" id="followersModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg rounded-5">
+            <div class="modal-header border-0 pb-0 px-4 pt-4">
+                <h5 class="fw-bold mb-0">Comunidad</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted small mb-4">Personas que siguen a @{{ persona.username }}</p>
+                {% for follower in persona.profile.followers.all %}
+                <div class="d-flex align-items-center mb-3 p-2 rounded-3 bg-light-hover transition-all">
+                    <img src="https://ui-avatars.com/api/?name={{ follower.username }}&background=random" width="35" height="35" class="rounded-circle me-3 shadow-sm border border-2 border-white">
+                    <a href="{% url 'perfil_publico' follower.username %}" class="text-decoration-none text-dark fw-bold">@{{ follower.username }}</a>
+                </div>
+                {% empty %}
+                <div class="text-center py-3">
+                    <i class="bi bi-people text-muted fs-2"></i>
+                    <p class="text-muted small mt-2">Nadie sigue a este usuario todavía.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Efectos de Hover y Colores Suaves */
+    .btn-soft-primary { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; border: none; }
+    .btn-soft-primary:hover { background-color: #0d6efd; color: white; }
+    
+    .btn-soft-danger { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; border: none; }
+    
+    .stat-pill { transition: all 0.2s; border: 1px solid rgba(0,0,0,0.05); }
+    .stat-pill:hover { transform: translateY(-2px); background-color: #e9ecef !important; }
+    
+    .shadow-hover:hover { transform: translateY(-4px); box-shadow: 0 15px 30px rgba(0,0,0,0.1) !important; }
+    
+    .transition-all { transition: all 0.3s ease; }
+    
+    .bg-light-hover:hover { background-color: #f1f3f5; cursor: pointer; }
+    
+    .border-dashed { border: 2px dashed #dee2e6 !important; }
+</style>
+{% endblock %}
